@@ -1,0 +1,36 @@
+# Virtual environments and Python cache
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.cache/
+*.pyc
+*.egg-info/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+
+# Logs and local data
+*.log
+logs/
+dump.rdb
+data/
+
+# OS and editor files
+.DS_Store
+.idea/
+.vscode/
+
+# Build output
+dist/
+build/
+
+# iCloud duplicate copies (like "config 2.py")
+* 2
+* 2.*

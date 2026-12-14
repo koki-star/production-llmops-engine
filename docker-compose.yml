@@ -1,0 +1,60 @@
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      SEMANTIC_CACHE_THRESHOLD: "0.95"
+      LLM_BACKEND: ${LLM_BACKEND:-ollama}
+      OLLAMA_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5vl:3b}
+      PHOENIX_COLLECTOR_URL: http://phoenix:6006/v1/traces
+      PHOENIX_UI_URL: http://localhost:6006
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      redis:
+        condition: service_healthy
+      phoenix:
+        condition: service_started
+    networks:
+      - cache_net
+      - telemetry_net
+
+  redis:
+    image: redis/redis-stack-server:latest
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - cache_net
+
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    ports:
+      - "127.0.0.1:6006:6006"
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+      # local demo only: no login, and no usage data sent out
+      PHOENIX_ENABLE_AUTH: "false"
+      PHOENIX_TELEMETRY_ENABLED: "false"
+    volumes:
+      - phoenix_data:/mnt/data
+    networks:
+      - telemetry_net
+
+# redis and phoenix are on different networks, so only the api can reach both
+networks:
+  cache_net:
+  telemetry_net:
+
+volumes:
+  redis_data:
+  phoenix_data:
